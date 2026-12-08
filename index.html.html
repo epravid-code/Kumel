@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>רכש ומלאי למסעדה — MVP</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1f242e;
+    --border: #2c3340;
+    --text: #f3f5f8;
+    --muted: #9aa3b2;
+    --accent: #f59e0b;
+    --accent-soft: rgba(245, 158, 11, 0.14);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.14);
+    --blue: #3b82f6;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+    line-height: 1.45;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(15, 17, 21, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+  }
+
+  .topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: -0.2px;
+  }
+
+  .brand span {
+    color: var(--accent);
+  }
+
+  .mode-switch {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .mode-btn.active {
+    background: var(--accent);
+    color: #111;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 14px 16px;
+  }
+
+  .zones-bar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    scrollbar-width: none;
+  }
+  .zones-bar::-webkit-scrollbar { display: none; }
+
+  .zone-chip {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .zone-chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .stat-value {
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .item-card.needs-order {
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+
+  .item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .item-name {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .item-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .badge-order {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .badge-ok {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  .badge-alert {
+    background: var(--red-soft);
+    color: var(--red);
+  }
+
+  .item-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .step-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-btn:active {
+    transform: scale(0.96);
+    background: var(--border);
+  }
+
+  .qty-input {
+    width: 66px;
+    height: 44px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .supplier-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .supplier-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .supplier-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .line-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 14px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  .btn-wa {
+    background: #16a34a;
+    color: #fff;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #111;
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .msg-preview {
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12px;
+    white-space: pre-line;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .input, .select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(15, 17, 21, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 6px 4px 10px;
+    z-index: 30;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .nav-btn.active {
+    color: var(--accent);
+  }
+
+  .nav-icon {
+    font-size: 18px;
+  }
+
+  .toast {
+    position: fixed;
+    top: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 50;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    display: none;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="brand">רכש ומלאי <span>במסעדה</span></div>
+    <div class="mode-switch">
+      <button class="mode-btn active" id="modeWeekday" onclick="setDayMode('weekday')">יום חול</button>
+      <button class="mode-btn" id="modeWeekend" onclick="setDayMode('weekend')">סופ״ש</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="container" id="app"></div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-count" onclick="setTab('count')">
+    <span class="nav-icon">📋</span>
+    <span>ספירה</span>
+  </button>
+  <button class="nav-btn" id="nav-dispatch" onclick="setTab('dispatch')">
+    <span class="nav-icon">📤</span>
+    <span>הזמנות</span>
+  </button>
+  <button class="nav-btn" id="nav-receive" onclick="setTab('receive')">
+    <span class="nav-icon">📦</span>
+    <span>קבלת סחורה</span>
+  </button>
+  <button class="nav-btn" id="nav-catalog" onclick="setTab('catalog')">
+    <span class="nav-icon">⚙️</span>
+    <span>קטלוג</span>
+  </button>
+</nav>
+
+<script>
+const ZONES = ["הכל", "חדר קירור", "מחסן יבש", "פס חם", "אריזות"];
+const STORAGE_KEY = "restaurant_procurement_mvp_v2";
+
+const DEFAULT_STATE = {
+  tab: "count",
+  dayMode: "weekday",
+  zone: "הכל",
+  items: [
+    { id: 1, name: "שמן זית כתית מעולה", zone: "מחסן יבש", supplier: "יבשים הצפון", unit: "ג׳ריקן 5ל׳", stock: 2, parWeekday: 4, parWeekend: 6, price: 115 },
+    { id: 2, name: "קמח 00 מקצועי", zone: "מחסן יבש", supplier: "יבשים הצפון", unit: "שק 25 ק״ג", stock: 3, parWeekday: 3, parWeekend: 5, price: 82 },
+    { id: 3, name: "חמאה 82% שומן", zone: "חדר קירור", supplier: "מחלבת העמק", unit: "קרטון 5 ק״ג", stock: 1, parWeekday: 3, parWeekend: 4, price: 168 },
+    { id: 4, name: "שמנת מתוקה 38%", zone: "חדר קירור", supplier: "מחלבת העמק", unit: "ארגז 12 יח׳", stock: 2, parWeekday: 2, parWeekend: 4, price: 126 },
+    { id: 5, name: "עגבניות שרי תמר", zone: "חדר קירור", supplier: "ירקות השדה", unit: "ארגז 5 ק״ג", stock: 1, parWeekday: 3, parWeekend: 5, price: 54 },
+    { id: 6, name: "קופסאות טייק-אוויי קראפט", zone: "אריזות", supplier: "קאפס ואריזות", unit: "מארז 100 יח׳", stock: 2, parWeekday: 4, parWeekend: 7, price: 94 },
+    { id: 7, name: "רוטב עגבניות בסיס לפס", zone: "פס חם", supplier: "יבשים הצפון", unit: "פח 3 ק״ג", stock: 4, parWeekday: 3, parWeekend: 5, price: 46 }
+  ],
+  incomingDelivery: {
+    supplier: "מחלבת העמק",
+    docNumber: "תעודה #4892",
+    completed: false,
+    lines: [
+      { itemId: 3, name: "חמאה 82% שומן", ordered: 2, received: 1, contractedPrice: 168, billedPrice: 182, issue: "חסר קרטון אחד + עלה מחיר ב-14 ₪" },
+      { itemId: 4, name: "שמנת מתוקה 38%", ordered: 2, received: 2, contractedPrice: 126, billedPrice: 126, issue: "" }
+    ]
+  }
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+let state = loadState();
+
+function showToast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+}
+
+function getPar(item) {
+  return state.dayMode === "weekday" ? item.parWeekday : item.parWeekend;
+}
+
+function getOrderQty(item) {
+  return Math.max(0, getPar(item) - Number(item.stock || 0));
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  saveState();
+  syncNavUI();
+  render();
+}
+
+function syncNavUI() {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  const activeBtn = document.getElementById("nav-" + state.tab);
+  if (activeBtn) activeBtn.classList.add("active");
+  document.getElementById("modeWeekday").classList.toggle("active", state.dayMode === "weekday");
+  document.getElementById("modeWeekend").classList.toggle("active", state.dayMode === "weekend");
+}
+
+function setDayMode(mode) {
+  state.dayMode = mode;
+  saveState();
+  syncNavUI();
+  render();
+}
+
+function setZone(z) {
+  state.zone = z;
+  saveState();
+  render();
+}
+
+function changeStock(id, delta) {
+  const item = state.items.find(x => x.id === id);
+  if (!item) return;
+  item.stock = Math.max(0, Number(item.stock || 0) + delta);
+  saveState();
+  render();
+}
+
+function setStockDirect(id, val) {
+  const item = state.items.find(x => x.id === id);
+  if (!item) return;
+  item.stock = Math.max(0, parseInt(val || "0", 10) || 0);
+  saveState();
+  render();
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (state.tab === "count") app.innerHTML = renderCountTab();
+  else if (state.tab === "dispatch") app.innerHTML = renderDispatchTab();
+  else if (state.tab === "receive") app.innerHTML = renderReceiveTab();
+  else if (state.tab === "catalog") app.innerHTML = renderCatalogTab();
+}
+
+function renderCountTab() {
+  const filtered = state.zone === "הכל"
+    ? state.items
+    : state.items.filter(i => i.zone === state.zone);
+
+  const totalToOrder = state.items.reduce((sum, i) => sum + getOrderQty(i), 0);
+  const estCost = state.items.reduce((sum, i) => sum + getOrderQty(i) * i.price, 0);
+
+  const chipsHtml = ZONES.map(z =>
+    `<button class="zone-chip ${state.zone === z ? "active" : ""}" onclick="setZone('${z}')">${z}</button>`
+  ).join("");
+
+  const cardsHtml = filtered.map(item => {
+    const par = getPar(item);
+    const orderQty = getOrderQty(item);
+    return `
+      <div class="item-card ${orderQty > 0 ? "needs-order" : ""}">
+        <div class="item-top">
+          <div>
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta">${item.zone} • ספק: ${item.supplier} • ${item.unit} • תקן: ${par}</div>
+          </div>
+          <span class="badge ${orderQty > 0 ? "badge-order" : "badge-ok"}">
+            ${orderQty > 0 ? `להזמין: ${orderQty}` : "תקין"}
+          </span>
+        </div>
+        <div class="item-controls">
+          <div class="stepper">
+            <button class="step-btn" onclick="changeStock(${item.id}, -1)">-</button>
+            <input class="qty-input" type="number" min="0" value="${item.stock}" onchange="setStockDirect(${item.id}, this.value)">
+            <button class="step-btn" onclick="changeStock(${item.id}, 1)">+</button>
+          </div>
+          <div style="text-align:left; font-size:13px; color:var(--muted);">
+            עלות משוערת:<br>
+            <strong style="color:var(--text);">${(orderQty * item.price).toLocaleString()} ₪</strong>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <div class="zones-bar">${chipsHtml}</div>
+    <div class="summary-strip">
+      <div class="stat-card">
+        <div class="stat-label">יחידות להזמנה</div>
+        <div class="stat-value" style="color:var(--accent);">${totalToOrder}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">עלות משוערת</div>
+        <div class="stat-value">${estCost.toLocaleString()} ₪</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">תקן פעיל</div>
+        <div class="stat-value">${state.dayMode === "weekday" ? "יום חול" : "סופ״ש"}</div>
+      </div>
+    </div>
+    ${cardsHtml || `<div class="empty-state">אין פריטים באזור זה</div>`}
+    ${totalToOrder > 0 ? `<button class="btn btn-primary" onclick="setTab('dispatch')">המשך לריכוז ושיגור לספקים (${totalToOrder})</button>` : ""}
+  `;
+}
+
+function buildSupplierMessage(supplier, rows) {
+  const lines = rows.map(r => `• ${r.item.name} (${r.item.unit}) — כמות: ${r.qty}`).join("\n");
+  return `היי ${supplier}, הזמנה למסעדה (${state.dayMode === "weekday" ? "יום חול" : "סופ״ש"}):\n${lines}\nתודה!`;
+}
+
+function sendWhatsApp(supplier, encodedMsg) {
+  const msg = decodeURIComponent(encodedMsg);
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(msg).catch(() => {});
+  }
+  const url = "https://wa.me/?text=" + encodeURIComponent(msg);
+  window.open(url, "_blank");
+  showToast(`ההזמנה עבור ${supplier} הוכנה לוואטסאפ`);
+}
+
+function renderDispatchTab() {
+  const grouped = {};
+  state.items.forEach(item => {
+    const qty = getOrderQty(item);
+    if (qty > 0) {
+      if (!grouped[item.supplier]) grouped[item.supplier] = [];
+      grouped[item.supplier].push({ item, qty });
+    }
+  });
+
+  const suppliers = Object.keys(grouped);
+  if (!suppliers.length) {
+    return `
+      <div class="empty-state">
+        <div style="font-size:28px; margin-bottom:8px;">✅</div>
+        <div>אין כרגע פריטים שדורשים הזמנה לפי התקן שנבחר.</div>
+        <button class="btn btn-secondary" style="max-width:240px; margin:14px auto 0;" onclick="setTab('count')">חזרה לספירת מלאי</button>
+      </div>
+    `;
+  }
+
+  return suppliers.map(sup => {
+    const rows = grouped[sup];
+    const subtotal = rows.reduce((s, r) => s + r.qty * r.item.price, 0);
+    const msg = buildSupplierMessage(sup, rows);
+    const encoded = encodeURIComponent(msg);
+
+    return `
+      <div class="supplier-box">
+        <div class="supplier-header">
+          <div class="supplier-title">${sup}</div>
+          <span class="badge badge-order">${subtotal.toLocaleString()} ₪</span>
+        </div>
+        ${rows.map(r => `
+          <div class="line-row">
+            <span>${r.item.name} <small style="color:var(--muted);">(${r.item.unit})</small></span>
+            <strong>× ${r.qty}</strong>
+          </div>
+        `).join("")}
+        <div class="msg-preview">${msg}</div>
+        <button class="btn btn-wa" onclick="sendWhatsApp('${sup.replace(/'/g, "")}', '${encoded}')">
+          שלח הזמנה בוואטסאפ
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+function updateReceivedQty(idx, val) {
+  const line = state.incomingDelivery.lines[idx];
+  if (!line) return;
+  line.received = Math.max(0, parseInt(val || "0", 10) || 0);
+  saveState();
+  render();
+}
+
+function completeDelivery() {
+  const d = state.incomingDelivery;
+  d.lines.forEach(line => {
+    const item = state.items.find(i => i.id === line.itemId);
+    if (item) {
+      item.stock = Number(item.stock || 0) + Number(line.received || 0);
+      if (line.billedPrice > line.contractedPrice) {
+        item.price = line.billedPrice;
+      }
+    }
+  });
+  d.completed = true;
+  saveState();
+  showToast("הסחורה נקלטה והמלאי עודכן");
+  render();
+}
+
+function renderReceiveTab() {
+  const d = state.incomingDelivery;
+  const rowsHtml = d.lines.map((line, idx) => {
+    const shortQty = line.received < line.ordered;
+    const priceDiff = line.billedPrice > line.contractedPrice;
+    return `
+      <div class="item-card ${shortQty || priceDiff ? "needs-order" : ""}">
+        <div class="item-top">
+          <div>
+            <div class="item-name">${line.name}</div>
+            <div class="item-meta">הוזמן: ${line.ordered} • מחיר מוסכם: ${line.contractedPrice} ₪ • בחשבונית: ${line.billedPrice} ₪</div>
+          </div>
+          <span class="badge ${shortQty || priceDiff ? "badge-alert" : "badge-ok"}">
+            ${shortQty || priceDiff ? "חריגה" : "תקין"}
+          </span>
+        </div>
+        ${(shortQty || priceDiff) ? `<div style="font-size:12px; color:#fca5a5;">⚠️ ${line.issue}</div>` : ""}
+        <div class="item-controls">
+          <span style="font-size:13px; color:var(--muted);">כמות שהגיעה בפועל:</span>
+          <input class="qty-input" type="number" min="0" value="${line.received}" ${d.completed ? "disabled" : ""} onchange="updateReceivedQty(${idx}, this.value)">
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <div class="supplier-box">
+      <div class="supplier-header">
+        <div>
+          <div class="supplier-title">${d.supplier}</div>
+          <div class="item-meta">${d.docNumber} • ${d.completed ? "נקלט במלאי" : "ממתין לקליטה"}</div>
+        </div>
+        <span class="badge ${d.completed ? "badge-ok" : "badge-order"}">${d.completed ? "הושלם" : "פתוח"}</span>
+      </div>
+      ${rowsHtml}
+      ${!d.completed
+        ? `<button class="btn btn-primary" onclick="completeDelivery()">אשר קליטת סחורה ועדכן מלאי</button>`
+        : `<div style="font-size:13px; color:var(--green); text-align:center; padding-top:6px;">הכמויות שנקלטו נוספו למלאי הפעיל.</div>`
+      }
+    </div>
+  `;
+}
+
+function addNewItem(e) {
+  e.preventDefault();
+  const name = document.getElementById("newName").value.trim();
+  const zone = document.getElementById("newZone").value;
+  const supplier = document.getElementById("newSupplier").value.trim() || "ספק כללי";
+  const unit = document.getElementById("newUnit").value.trim() || "יחידה";
+  const parWeekday = parseInt(document.getElementById("newParW").value || "2", 10);
+  const parWeekend = parseInt(document.getElementById("newParWe").value || "4", 10);
+  const price = parseInt(document.getElementById("newPrice").value || "50", 10);
+
+  if (!name) return;
+  state.items.unshift({
+    id: Date.now(),
+    name,
+    zone,
+    supplier,
+    unit,
+    stock: 0,
+    parWeekday,
+    parWeekend,
+    price
+  });
+  saveState();
+  showToast(`הפריט "${name}" נוסף לקטלוג`);
+  setTab("count");
+}
+
+function deleteItem(id) {
+  state.items = state.items.filter(i => i.id !== id);
+  saveState();
+  render();
+}
+
+function renderCatalogTab() {
+  return `
+    <div class="supplier-box">
+      <div class="supplier-title" style="margin-bottom:10px;">הוספת מוצר חדש לקטלוג</div>
+      <form onsubmit="addNewItem(event)">
+        <div style="margin-bottom:8px;">
+          <input class="input" id="newName" placeholder="שם מוצר (למשל: אריזות המבורגר)" required>
+        </div>
+        <div class="form-grid" style="margin-bottom:8px;">
+          <select class="select" id="newZone">
+            <option>חדר קירור</option>
+            <option>מחסן יבש</option>
+            <option>פס חם</option>
+            <option>אריזות</option>
+          </select>
+          <input class="input" id="newSupplier" placeholder="שם ספק">
+        </div>
+        <div class="form-grid" style="margin-bottom:8px;">
+          <input class="input" id="newUnit" placeholder="יחידת הזמנה (קרטון/ק״ג)">
+          <input class="input" id="newPrice" type="number" placeholder="מחיר ליחידה (₪)" value="60">
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input class="input" id="newParW" type="number" placeholder="מינימום יום חול" value="2">
+          <input class="input" id="newParWe" type="number" placeholder="מינימום סופ״ש" value="4">
+        </div>
+        <button class="btn btn-primary" type="submit">שמור והוסף למסעדה</button>
+      </form>
+    </div>
+
+    <div class="supplier-box">
+      <div class="supplier-title" style="margin-bottom:6px;">פריטים פעילים בקטלוג (${state.items.length})</div>
+      ${state.items.map(i => `
+        <div class="line-row" style="align-items:center;">
+          <span><strong>${i.name}</strong> <small style="color:var(--muted);">(${i.zone} • ${i.supplier})</small></span>
+          <span style="display:flex; align-items:center; gap:8px;">
+            <small style="color:var(--muted);">חול ${i.parWeekday} / סופ״ש ${i.parWeekend}</small>
+            <button onclick="deleteItem(${i.id})" style="background:none; border:none; color:var(--red); font-size:14px; cursor:pointer;">✕</button>
+          </span>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+syncNavUI();
+render();
+</script>
+</body>
+</html>
